@@ -1,0 +1,13 @@
+
+# Arquivos de ambiente
+.env
+.env.local
+.env.production
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Dependências
+node_modules/
