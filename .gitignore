@@ -11,3 +11,5 @@ npm-debug.log*
 
 # Dependências
 node_modules/
+
+package-lock.json

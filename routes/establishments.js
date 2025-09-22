@@ -143,16 +143,15 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST - Criar estabelecimento
-router.post('/', upload.array('images', 10),  handleMulterError,  async (req, res)  => {
 
-
+router.post('/', upload.array('images', 10), handleMulterError, async (req, res) => {
   const connection = await pool.getConnection();
-  
+
   try {
     console.log('Body recebido:', req.body);
     console.log('Files recebidos:', req.files);
 
-    // Validação manual básica
+    // Validação básica
     const { nome, tipo, endereco } = req.body;
     if (!nome || !tipo || !endereco) {
       if (req.files) removeUploadedFiles(req.files);
@@ -178,16 +177,17 @@ router.post('/', upload.array('images', 10),  handleMulterError,  async (req, re
     );
 
     const establishmentId = result.insertId;
-    console.log('Estabelecimento criado com ID:', establishmentId);
 
-    // Inserir imagens
+    // Inserir todas as imagens de uma vez (mais parecido com seu estilo)
     if (req.files && req.files.length > 0) {
-      for (const file of req.files) {
-        await connection.execute(
-          'INSERT INTO estabelecimento_imagens (estabelecimento_id, image_name, image_path) VALUES (?, ?, ?)',
+      const imagePromises = req.files.map(file =>
+        connection.execute(
+          `INSERT INTO estabelecimento_imagens (estabelecimento_id, image_name, image_path)
+           VALUES (?, ?, ?)`,
           [establishmentId, file.originalname, `/uploads/images/${file.filename}`]
-        );
-      }
+        )
+      );
+      await Promise.all(imagePromises);
     }
 
     await connection.commit();
@@ -200,17 +200,17 @@ router.post('/', upload.array('images', 10),  handleMulterError,  async (req, re
   } catch (error) {
     await connection.rollback();
     if (req.files) removeUploadedFiles(req.files);
-    
+
     console.error('Erro ao criar estabelecimento:', error);
-    
+
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({ error: 'Estabelecimento já existe' });
     }
     if (error.code === 'ER_DATA_TOO_LONG') {
       return res.status(400).json({ error: 'Dados muito longos para algum campo' });
     }
-    
-    res.status(500).json({ 
+
+    res.status(500).json({
       error: 'Erro interno do servidor',
       message: error.message,
       code: error.code
@@ -219,5 +219,7 @@ router.post('/', upload.array('images', 10),  handleMulterError,  async (req, re
     connection.release();
   }
 });
+
+
 
 module.exports = router;
