@@ -221,5 +221,40 @@ router.post('/', upload.array('images', 10), handleMulterError, async (req, res)
 });
 
 
+// GET estabelecimento + imagens
+
+function displayEstablishments(establishments) {
+  const grid = document.getElementById('establishmentsGrid');
+
+  if (establishments.length === 0) {
+    grid.innerHTML = `
+      <div class="no-results">
+        <h3>📭 Nenhum estabelecimento encontrado</h3>
+        <p>Seja o primeiro a cadastrar um estabelecimento!</p>
+        <a href="/add" style="display: inline-block; margin-top: 10px;" class="button">Cadastrar</a>
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = establishments.map(est => {
+    // imagem de capa (pegando a primeira ou placeholder)
+    const coverImage = est.imagem ? est.imagem : 'https://via.placeholder.com/400x200?text=Sem+Imagem';
+
+    return `
+      <div class="establishment-card" onclick="window.location.href='estabelecimento.html?id=${est.id}'">
+        <img src="${coverImage}" alt="${est.nome}" onerror="this.src='https://via.placeholder.com/400x200?text=Imagem+Indisponível'">
+        <div class="establishment-content">
+          <h2 class="establishment-title">${est.nome}</h2>
+          <p class="establishment-description">${est.descricao ? est.descricao.substring(0, 100) + '...' : 'Sem descrição disponível.'}</p>
+          <p class="establishment-address">📍 ${est.endereco}</p>
+          ${est.telefone ? `<p class="establishment-phone">📞 ${est.telefone}</p>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+
 
 module.exports = router;
